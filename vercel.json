@@ -1,5 +1,17 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/atlas3d",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/atlas3d.html",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/llms.txt",

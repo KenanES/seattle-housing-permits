@@ -1,0 +1,1262 @@
+/* Map-First Civic Broadsheet Atlas (seattlepermits.org homepage)
+ * Warm archival vellum panels over low-compute 3D isometric Seattle canvas.
+ */
+
+:root {
+  --atlas-paper: #faf7f2;
+  --atlas-elevated: #fffdf9;
+  --atlas-tint: #f2ece1;
+  --atlas-hover: #eae2d3;
+  --atlas-ink: #171614;
+  --atlas-ink-2: #38352f;
+  --atlas-muted: #565149;
+  --atlas-rule: #d5cdc0;
+  --atlas-rule-strong: rgba(23, 22, 20, 0.24);
+  --atlas-water: #558899;
+  --atlas-pine: #1b4d3e;
+  --atlas-pine-soft: #e3eee9;
+  --atlas-marine: #234e70;
+  --atlas-marine-soft: #e4eef5;
+  --atlas-ochre: #96520e;
+  --atlas-ochre-soft: #f7ebd9;
+  --atlas-vermilion: #b23225;
+  --atlas-vermilion-soft: #f8e6e4;
+  --atlas-shadow: 0 14px 36px rgba(20, 26, 28, 0.16), 0 2px 6px rgba(20, 26, 28, 0.08);
+  --atlas-shadow-sm: 0 6px 18px rgba(20, 26, 28, 0.13), 0 1px 3px rgba(20, 26, 28, 0.07);
+  --atlas-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --panel-left-w: 312px;
+  --panel-right-w: 368px;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--atlas-water);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.atlas-shell {
+  display: grid;
+  grid-template-rows: 54px 1fr;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+}
+
+/* Top Civic Broadsheet Masthead */
+.atlas-masthead {
+  position: relative;
+  z-index: 40;
+  background: var(--atlas-paper);
+  border-bottom: 1px solid var(--atlas-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 18px;
+}
+
+.masthead-left {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+
+.masthead-brand {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--atlas-ink);
+  text-decoration: none;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.masthead-pulse {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: var(--atlas-muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--atlas-pine);
+  flex-shrink: 0;
+}
+
+.masthead-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.masthead-nav a {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--atlas-muted);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.masthead-nav a:hover {
+  color: var(--atlas-ink);
+}
+
+.masthead-nav a.is-active {
+  color: var(--atlas-pine);
+  border-bottom-color: var(--atlas-pine);
+}
+
+.masthead-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chrome-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--atlas-rule-strong);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.79rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chrome-btn:hover {
+  background: var(--atlas-tint);
+  border-color: var(--atlas-ink);
+}
+
+.chrome-btn.is-active {
+  background: var(--atlas-pine);
+  border-color: var(--atlas-pine);
+  color: var(--atlas-paper);
+}
+
+.chrome-btn svg {
+  flex-shrink: 0;
+}
+
+/* Full-Viewport Map Stage */
+.atlas-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--atlas-water);
+}
+
+#atlas-canvas-host {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+#atlas-canvas-host:active {
+  cursor: grabbing;
+}
+
+#atlas-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.world-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: "Public Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--atlas-ink);
+  background: rgba(250, 247, 242, 0.94);
+  border: 1px solid rgba(23, 22, 20, 0.55);
+  border-radius: 3px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(20, 26, 28, 0.16);
+  line-height: 1.25;
+}
+
+.world-label .sub {
+  display: block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--atlas-vermilion);
+}
+
+.world-label.mode-permits .sub {
+  color: var(--atlas-pine);
+}
+
+.world-label.water {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 14px;
+  color: rgba(250, 247, 242, 0.88);
+  text-shadow: 0 1px 3px rgba(18, 39, 48, 0.52);
+}
+
+.world-label.landmark {
+  background: rgba(23, 22, 20, 0.86);
+  color: #faf7f2;
+  border-color: rgba(250, 247, 242, 0.55);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Floating Architectural Vellum Panels */
+.dock-panel {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  z-index: 16;
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule-strong);
+  border-radius: 4px;
+  box-shadow: var(--atlas-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.28s var(--atlas-ease), opacity 0.22s ease;
+}
+
+.dock-left {
+  left: 14px;
+  width: var(--panel-left-w);
+}
+
+.dock-left.is-collapsed {
+  transform: translateX(calc(-100% - 22px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dock-right {
+  right: 14px;
+  width: var(--panel-right-w);
+}
+
+.dock-right.is-collapsed {
+  transform: translateX(calc(100% + 22px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  scrollbar-width: thin;
+  scrollbar-color: #c5bcab transparent;
+}
+
+.panel-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panel-scroll::-webkit-scrollbar-thumb {
+  background: #c5bcab;
+  border-radius: 3px;
+}
+
+.panel-header-block {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+
+.panel-h1 {
+  margin: 0 0 5px;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  color: var(--atlas-ink);
+  text-wrap: balance;
+}
+
+.panel-deck {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.44;
+  color: var(--atlas-ink-2);
+}
+
+.group-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.group-heading {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--atlas-ink);
+}
+
+.group-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--atlas-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Map Lens Switcher */
+.lens-stack {
+  display: grid;
+  gap: 6px;
+}
+
+.lens-btn {
+  appearance: none;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: "Public Sans", sans-serif;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.lens-btn:hover {
+  background: var(--atlas-tint);
+  border-color: var(--atlas-ink);
+}
+
+.lens-btn.is-active {
+  background: var(--atlas-pine);
+  border-color: var(--atlas-pine);
+  color: var(--atlas-paper);
+}
+
+.lens-title {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lens-sub {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 2px;
+  line-height: 1.32;
+  color: var(--atlas-muted);
+}
+
+.lens-btn.is-active .lens-sub {
+  color: rgba(250, 247, 242, 0.86);
+}
+
+/* Buildout Simulator */
+.sim-box {
+  padding: 11px 12px;
+  background: var(--atlas-tint);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+}
+
+.sim-box input[type="range"] {
+  width: 100%;
+  accent-color: var(--atlas-vermilion);
+  cursor: pointer;
+  margin: 5px 0 3px;
+}
+
+.sim-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: var(--atlas-ink-2);
+}
+
+.sim-readout strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.85rem;
+  color: var(--atlas-vermilion);
+  white-space: nowrap;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--atlas-ink);
+  cursor: pointer;
+}
+
+.check-row input {
+  accent-color: var(--atlas-pine);
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+}
+
+/* Guided Story Stops */
+.story-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.story-pill {
+  appearance: none;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 6px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.22;
+}
+
+.story-pill:hover {
+  background: var(--atlas-tint);
+  border-color: var(--atlas-ink);
+}
+
+.story-pill.is-active {
+  background: var(--atlas-marine);
+  border-color: var(--atlas-marine);
+  color: var(--atlas-paper);
+}
+
+.story-note {
+  padding: 9px 11px;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+  font-size: 0.79rem;
+  line-height: 1.44;
+  color: var(--atlas-ink-2);
+}
+
+.story-note strong {
+  display: block;
+  color: var(--atlas-ink);
+  font-size: 0.82rem;
+  margin-bottom: 2px;
+}
+
+/* Segmented Mini Toggle */
+.seg-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.seg-btn:hover {
+  background: var(--atlas-tint);
+}
+
+.seg-btn.is-active {
+  background: var(--atlas-ink);
+  border-color: var(--atlas-ink);
+  color: var(--atlas-paper);
+}
+
+/* Ranked Centers List */
+.hub-list {
+  display: grid;
+  gap: 6px;
+}
+
+.hub-item {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: grid;
+  gap: 5px;
+  font-family: "Public Sans", sans-serif;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.hub-item:hover {
+  border-color: var(--atlas-ink);
+  background: var(--atlas-tint);
+}
+
+.hub-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hub-name {
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+
+.hub-metric {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hub-metric.is-gap {
+  color: var(--atlas-vermilion);
+}
+
+.hub-metric.is-active {
+  color: var(--atlas-pine);
+}
+
+.bar-track {
+  height: 5px;
+  background: #e3dbcc;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--atlas-pine);
+}
+
+.hub-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--atlas-muted);
+}
+
+/* Left Panel Footer */
+.panel-footer {
+  border-top: 1px solid var(--atlas-rule);
+  background: var(--atlas-tint);
+  padding: 10px 13px;
+  display: grid;
+  gap: 7px;
+}
+
+.sync-btn {
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--atlas-ink);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.79rem;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.sync-btn:hover {
+  background: var(--atlas-hover);
+}
+
+.sync-note {
+  font-size: 0.74rem;
+  color: var(--atlas-muted);
+  line-height: 1.35;
+}
+
+.perf-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--atlas-muted);
+}
+
+/* Right Dockable Panel Tabs */
+.panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--atlas-rule);
+  background: var(--atlas-tint);
+  flex-shrink: 0;
+}
+
+.panel-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  background: transparent;
+  color: var(--atlas-muted);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.79rem;
+  font-weight: 700;
+  padding: 11px 6px 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.panel-tab:hover {
+  color: var(--atlas-ink);
+  background: rgba(255, 253, 249, 0.55);
+}
+
+.panel-tab.is-active {
+  color: var(--atlas-pine);
+  border-bottom-color: var(--atlas-pine);
+  background: var(--atlas-paper);
+}
+
+.tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.tab-pane[hidden] {
+  display: none !important;
+}
+
+/* Editorial Ruled Ledger (Overview Tab) */
+.ledger-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid var(--atlas-ink);
+  border-bottom: 1px solid var(--atlas-rule);
+}
+
+.ledger-cell {
+  padding: 10px 8px 10px 2px;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+
+.ledger-cell:nth-child(even) {
+  padding-left: 12px;
+  border-left: 1px solid var(--atlas-rule);
+}
+
+.ledger-cell:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.ledger-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--atlas-muted);
+  margin-bottom: 2px;
+}
+
+.ledger-value {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.48rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--atlas-ink);
+}
+
+.ledger-delta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  margin-top: 3px;
+  color: var(--atlas-muted);
+}
+
+.ledger-delta.is-pos {
+  color: var(--atlas-pine);
+  font-weight: 600;
+}
+
+.ledger-delta.is-neg {
+  color: var(--atlas-vermilion);
+  font-weight: 600;
+}
+
+/* Inline Clickable SVG Charts */
+.mini-chart-box {
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+  padding: 10px 10px 8px;
+}
+
+.mini-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-bar-hit {
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.chart-bar-hit:hover {
+  opacity: 0.82;
+}
+
+.chart-readout {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--atlas-rule);
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--atlas-ink-2);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chart-readout strong {
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--atlas-ink);
+}
+
+/* Compact 2-Column Map Key */
+.key-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  padding: 10px 11px;
+  background: var(--atlas-tint);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+  font-size: 0.75rem;
+}
+
+.key-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.25;
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border: 1px solid rgba(23, 22, 20, 0.7);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.report-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-ink);
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--atlas-ink);
+  font-size: 0.81rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.report-cta:hover {
+  background: var(--atlas-tint);
+}
+
+.report-cta span {
+  font-weight: 500;
+  font-size: 0.74rem;
+  color: var(--atlas-muted);
+  display: block;
+}
+
+/* Timelines Tab */
+.type-stack {
+  display: grid;
+  gap: 9px;
+}
+
+.type-row {
+  padding: 10px 11px;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+}
+
+.type-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.type-row-head h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.type-row-head span {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.73rem;
+  color: var(--atlas-muted);
+}
+
+.stage-bars {
+  display: grid;
+  gap: 5px;
+}
+
+.stage-bar-line {
+  display: grid;
+  grid-template-columns: 78px 1fr 48px;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+}
+
+.stage-bar-line .val {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-track {
+  height: 7px;
+  background: #eae2d3;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.stage-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+
+/* Pipeline Tab */
+.phase-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.phase-chip {
+  padding: 7px 9px;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 3px;
+}
+
+.phase-chip span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--atlas-muted);
+}
+
+.phase-chip strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.88rem;
+  color: var(--atlas-ink);
+}
+
+.pipe-search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.pipe-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--atlas-rule-strong);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.8rem;
+  padding: 7px 9px;
+  border-radius: 3px;
+}
+
+.pipe-select {
+  border: 1px solid var(--atlas-rule-strong);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.78rem;
+  padding: 6px 8px;
+  border-radius: 3px;
+}
+
+.pipe-list {
+  display: grid;
+  gap: 6px;
+}
+
+.pipe-row {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  padding: 8px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+  font-family: "Public Sans", sans-serif;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pipe-row:hover {
+  border-color: var(--atlas-ink);
+  background: var(--atlas-tint);
+}
+
+.pipe-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pipe-addr {
+  font-size: 0.81rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipe-units {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--atlas-pine);
+  white-space: nowrap;
+}
+
+.pipe-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.73rem;
+  color: var(--atlas-muted);
+}
+
+.status-badge {
+  display: inline-block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+.status-badge.issued {
+  background: var(--atlas-pine-soft);
+  color: var(--atlas-pine);
+}
+
+.status-badge.review {
+  background: var(--atlas-ochre-soft);
+  color: var(--atlas-ochre);
+}
+
+.status-badge.ready {
+  background: var(--atlas-marine-soft);
+  color: var(--atlas-marine);
+}
+
+/* Inspector Tab */
+.insp-header {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+
+.insp-title {
+  margin: 0 0 4px;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.24rem;
+  font-weight: 700;
+  line-height: 1.18;
+}
+
+.insp-subtitle {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--atlas-muted);
+}
+
+.insp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+
+.insp-stat > span {
+  display: block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--atlas-muted);
+  margin-bottom: 2px;
+}
+
+.insp-stat strong {
+  font-size: 0.88rem;
+  color: var(--atlas-ink);
+}
+
+.insp-desc {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: var(--atlas-ink-2);
+}
+
+.insp-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  background: var(--atlas-pine);
+  color: var(--atlas-paper);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  width: fit-content;
+}
+
+.insp-action:hover {
+  background: #13392e;
+}
+
+/* Bottom Neighborhood Jump Bar */
+.places-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule-strong);
+  border-radius: 4px;
+  box-shadow: var(--atlas-shadow-sm);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 5px 6px;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  transition: left 0.28s var(--atlas-ease);
+}
+
+.place-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--atlas-ink-2);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.place-btn:hover {
+  background: var(--atlas-tint);
+  color: var(--atlas-ink);
+}
+
+.place-btn.is-active {
+  background: var(--atlas-marine);
+  color: var(--atlas-paper);
+}
+
+/* Hover Tooltip */
+.hover-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--atlas-ink);
+  color: var(--atlas-paper);
+  padding: 7px 10px;
+  border-radius: 3px;
+  font-size: 0.77rem;
+  line-height: 1.38;
+  max-width: 245px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.hover-tip[hidden] {
+  display: none !important;
+}
+
+/* Mobile Dock Bar (Hidden on Desktop) */
+.mobile-dock-bar {
+  display: none;
+}
+
+@media (max-width: 1160px) {
+  .masthead-pulse {
+    display: none;
+  }
+  :root {
+    --panel-left-w: 288px;
+    --panel-right-w: 332px;
+  }
+}
+
+@media (max-width: 920px) {
+  .atlas-masthead {
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .masthead-brand {
+    font-size: 1rem;
+  }
+  .masthead-nav {
+    gap: 12px;
+  }
+  .masthead-nav a {
+    font-size: 0.79rem;
+  }
+  .masthead-controls .desktop-only {
+    display: none;
+  }
+
+  .dock-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 62px;
+    width: auto;
+    max-height: 56vh;
+  }
+
+  .dock-left.is-collapsed,
+  .dock-right.is-collapsed {
+    transform: translateY(calc(100% + 76px));
+  }
+
+  .places-bar {
+    top: 10px;
+    bottom: auto;
+    left: 10px !important;
+    right: 10px;
+    transform: none;
+    max-width: none;
+  }
+
+  .mobile-dock-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mobile-dock-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid var(--atlas-ink);
+    background: var(--atlas-paper);
+    color: var(--atlas-ink);
+    font-family: "Public Sans", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 4px;
+    box-shadow: var(--atlas-shadow-sm);
+    cursor: pointer;
+  }
+
+  .mobile-dock-btn.is-active {
+    background: var(--atlas-pine);
+    border-color: var(--atlas-pine);
+    color: var(--atlas-paper);
+  }
+}
+
+@media (max-width: 560px) {
+  .masthead-nav {
+    display: none;
+  }
+}
