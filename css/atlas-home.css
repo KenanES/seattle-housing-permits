@@ -46,6 +46,8 @@ body {
   height: 100vh;
   height: 100dvh;
   width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
 }
 
 /* Top Civic Broadsheet Masthead */
@@ -57,25 +59,32 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 18px;
+  gap: 12px;
+  padding: 0 16px;
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .masthead-left {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .masthead-brand {
   font-family: "Newsreader", Georgia, serif;
-  font-size: 1.18rem;
+  font-size: 1.14rem;
   font-weight: 700;
   color: var(--atlas-ink);
   text-decoration: none;
   letter-spacing: -0.012em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .masthead-pulse {
@@ -126,6 +135,39 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
+}
+
+.view-switch {
+  display: inline-flex;
+  border: 1px solid var(--atlas-rule-strong);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--atlas-tint);
+}
+
+.view-switch-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink-2);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.view-switch-btn:hover {
+  background: var(--atlas-hover);
+  color: var(--atlas-ink);
+}
+
+.view-switch-btn.is-active {
+  background: var(--atlas-ink);
+  color: var(--atlas-paper);
 }
 
 .chrome-btn {
@@ -186,6 +228,140 @@ body {
   pointer-events: none;
   overflow: hidden;
   z-index: 4;
+}
+
+/* Basic 2D Individual Permitting Sites Map */
+.map2d-host {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #b7ced6;
+  overflow: hidden;
+}
+
+.map2d-host[hidden] {
+  display: none !important;
+}
+
+.map2d-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  user-select: none;
+}
+
+.map2d-svg.is-grabbing {
+  cursor: grabbing;
+}
+
+.map2d-site {
+  cursor: pointer;
+  outline: none;
+}
+
+.map2d-site:hover circle:last-child,
+.map2d-site:focus-visible circle:last-child {
+  stroke: #171614;
+  stroke-width: 2;
+}
+
+.map2d-zone {
+  cursor: pointer;
+  outline: none;
+}
+
+.map2d-place-label {
+  font-family: "Public Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  fill: #272521;
+  paint-order: stroke;
+  stroke: rgba(250, 247, 242, 0.92);
+  stroke-width: 3.4px;
+  pointer-events: none;
+}
+
+.map2d-water-label {
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 600;
+  fill: #2e5563;
+  pointer-events: none;
+}
+
+.map2d-toolbar {
+  position: absolute;
+  top: 14px;
+  left: var(--map-center-x, 50%);
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule-strong);
+  border-radius: 4px;
+  box-shadow: var(--atlas-shadow-sm);
+  transition: left 0.28s var(--atlas-ease);
+}
+
+.map2d-stage-group,
+.map2d-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.map2d-zoom-group {
+  padding-left: 7px;
+  border-left: 1px solid var(--atlas-rule);
+}
+
+.map2d-pill {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--atlas-ink-2);
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.map2d-pill:hover {
+  background: var(--atlas-tint);
+  color: var(--atlas-ink);
+}
+
+.map2d-pill.is-active {
+  background: var(--atlas-pine);
+  color: var(--atlas-paper);
+}
+
+.map2d-icon-btn {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--atlas-rule-strong);
+  background: var(--atlas-elevated);
+  color: var(--atlas-ink);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 3px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.map2d-icon-btn:hover {
+  background: var(--atlas-tint);
+  border-color: var(--atlas-ink);
 }
 
 .world-label {
@@ -1168,10 +1344,13 @@ body {
   display: none;
 }
 
-@media (max-width: 1160px) {
+@media (max-width: 1480px) {
   .masthead-pulse {
     display: none;
   }
+}
+
+@media (max-width: 1160px) {
   :root {
     --panel-left-w: 288px;
     --panel-right-w: 332px;
@@ -1219,6 +1398,15 @@ body {
     max-width: none;
   }
 
+  .map2d-toolbar {
+    top: 56px;
+    left: 10px !important;
+    right: 10px;
+    transform: none;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
   .mobile-dock-bar {
     position: absolute;
     left: 10px;
@@ -1255,8 +1443,29 @@ body {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .masthead-nav {
     display: none;
+  }
+  .masthead-brand {
+    font-size: 0.94rem;
+  }
+  .view-switch-btn {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+  }
+  #reset-view-btn {
+    padding: 5px 7px;
+  }
+  #reset-view-btn .reset-label {
+    display: none;
+  }
+  .map2d-toolbar {
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  .map2d-pill {
+    padding: 4px 6px;
+    font-size: 0.73rem;
   }
 }

@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { SEATTLE_SNAPSHOT } from "../data/seattle-snapshot.js";
+import { createSeattle2DMap } from "./map2d.js";
 import {
   PERMIT_POINTS,
   DENSITY_ZONES,
@@ -58,6 +59,7 @@ function hillHeight(lat, lng) {
 // Core DOM refs
 const host = document.getElementById("atlas-canvas-host");
 const labelsLayer = document.getElementById("atlas-labels");
+const map2dHost = document.getElementById("atlas-2d-host");
 const hoverTip = document.getElementById("hover-tip");
 const leftPanel = document.getElementById("left-panel");
 const rightPanel = document.getElementById("right-panel");
@@ -560,9 +562,11 @@ function getOpenViewportBounds() {
 }
 
 function positionPlacesBar() {
+  const stage = document.getElementById("atlas-stage");
   if (window.innerWidth <= 920) {
     placesBar.style.left = "";
     placesBar.style.maxWidth = "";
+    stage.style.removeProperty("--map-center-x");
     return;
   }
   const bounds = getOpenViewportBounds();
@@ -570,6 +574,7 @@ function positionPlacesBar() {
   const availW = Math.max(240, bounds.right - bounds.left - 8);
   placesBar.style.left = `${center}px`;
   placesBar.style.maxWidth = `${availW}px`;
+  stage.style.setProperty("--map-center-x", `${center}px`);
 }
 
 function syncPanelButtons() {
@@ -636,11 +641,57 @@ document.querySelectorAll(".panel-tab").forEach((btn) => {
   btn.addEventListener("click", () => switchRightTab(btn.dataset.tab));
 });
 
-// Map Lens & Buildout State
+// Map Lens, View Dimension (3D / 2D), & Buildout State
+let currentView = "3d";
 let currentMode = "gap";
 let buildoutFraction = 0.35;
 let currentSort = "gap";
 const totalGapUnits = DENSITY_ZONES.reduce((sum, z) => sum + z.gapUnits, 0);
+
+const map2d = createSeattle2DMap({
+  container: map2dHost,
+  tooltipEl: hoverTip,
+  onSelectPermit(permit) {
+    placeSelectionRing(permit.lat, permit.lng, 1.0);
+    renderInspector({ type: "permit", data: permit }, true);
+  },
+  onSelectZone(zone) {
+    placeSelectionRing(zone.lat, zone.lng, 2.2);
+    renderInspector({ type: "zone", data: zone }, true);
+  }
+});
+map2d.setPermits(activePermits);
+
+function setMapView(view) {
+  currentView = view === "2d" ? "2d" : "3d";
+  const is2D = currentView === "2d";
+
+  map2dHost.hidden = !is2D;
+  host.style.visibility = is2D ? "hidden" : "visible";
+  labelsLayer.style.display = is2D ? "none" : "block";
+
+  document.getElementById("cam-3d-row").style.display = is2D ? "none" : "grid";
+  document.getElementById("trains-3d-row").style.display = is2D ? "none" : "flex";
+  document.getElementById("engine-label").textContent = is2D ? "2D SVG Vector" : "On-demand WebGL";
+  perfStatus.textContent = is2D ? "0% GPU" : animateTrains ? "Live train motion" : "0% idle GPU";
+
+  document.querySelectorAll("[data-view]").forEach((btn) => {
+    const active = btn.dataset.view === currentView;
+    btn.classList.toggle("is-active", active);
+    if (btn.hasAttribute("aria-pressed")) btn.setAttribute("aria-pressed", String(active));
+  });
+
+  if (is2D) {
+    map2d.setMode(currentMode);
+    positionPlacesBar();
+  } else {
+    requestRender();
+  }
+}
+
+document.querySelectorAll("[data-view]").forEach((btn) => {
+  btn.addEventListener("click", () => setMapView(btn.dataset.view));
+});
 
 function updateLabelSubtitles() {
   for (const item of labelItems) {
@@ -682,6 +733,8 @@ function applyState() {
   document.getElementById("buildout-units").textContent = `+${fmtNum(Math.round(totalGapUnits * buildoutFraction))} units`;
 
   updateLabelSubtitles();
+  map2d.setMode(currentMode);
+  positionPlacesBar();
   requestRender();
 }
 
@@ -707,6 +760,7 @@ document.getElementById("toggle-hb1110").addEventListener("change", (e) => {
   for (const entry of hillMeshes) {
     entry.mesh.material.color.setHex(on ? 0xecd5b9 : entry.baseColor);
   }
+  map2d.setHB1110(on);
   requestRender();
 });
 
@@ -719,6 +773,7 @@ function flyToLatLng(lat, lng, zoom = 2.0) {
     pos: new THREE.Vector3(c.x + dist, dist * 0.82, c.z + dist),
     zoom
   };
+  map2d.focusLatLng(lat, lng, Math.max(1.6, zoom * 1.15));
   requestRender();
 }
 
@@ -729,6 +784,7 @@ function resetView() {
     pos: DEFAULT_TARGET.clone().add(DEFAULT_OFFSET),
     zoom: 0.96
   };
+  map2d.resetView();
   placesBar.querySelectorAll(".place-btn").forEach((el, idx) => {
     el.classList.toggle("is-active", idx === 0);
   });
@@ -799,6 +855,7 @@ function renderHubList() {
     btn.addEventListener("click", () => {
       flyToLatLng(z.lat, z.lng, 2.2);
       placeSelectionRing(z.lat, z.lng, 2.3);
+      map2d.selectZone(z.id, z.lat, z.lng);
       renderInspector({ type: "zone", data: z }, true);
       history.replaceState(null, "", `#${z.id}`);
     });
@@ -898,6 +955,7 @@ liveBtn.addEventListener("click", async () => {
     if (mapped.length > 50) {
       activePermits = mapped;
       renderPermitTowers(activePermits);
+      map2d.setPermits(activePermits);
       renderPipelineList();
       liveNote.textContent = `Loaded ${fmtNum(mapped.length)} live active housing sites from data.seattle.gov.`;
       liveBtn.textContent = `Live SDCI Loaded (${mapped.length} sites)`;
@@ -1170,6 +1228,7 @@ function renderPipelineList() {
       }
       flyToLatLng(p.lat, p.lng, 2.55);
       placeSelectionRing(p.lat, p.lng, 1.0);
+      map2d.selectPermit(p.permitnum, p.lat, p.lng);
       renderInspector({ type: "permit", data: p }, true);
     });
     pipeListEl.appendChild(btn);

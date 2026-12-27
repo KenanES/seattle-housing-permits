@@ -101,6 +101,10 @@
       </nav>
 
       <div class="masthead-controls">
+        <div class="view-switch" role="group" aria-label="Choose 3D or 2D map view">
+          <button type="button" class="view-switch-btn is-active" data-view="3d" aria-pressed="true">3D</button>
+          <button type="button" class="view-switch-btn" data-view="2d" aria-pressed="false">2D Sites</button>
+        </div>
         <button type="button" class="chrome-btn desktop-only is-active" id="toggle-left-btn" aria-pressed="true">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
@@ -115,18 +119,19 @@
           </svg>
           City Data
         </button>
-        <button type="button" class="chrome-btn" id="reset-view-btn" title="Reset camera to citywide overview (R)">
+        <button type="button" class="chrome-btn" id="reset-view-btn" title="Reset camera to citywide overview (R)" aria-label="Reset view">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M13 8a5 5 0 1 1-1.35-3.4M13 2.5v2.8h-2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          Reset
+          <span class="reset-label">Reset</span>
         </button>
       </div>
     </header>
 
-    <main class="atlas-stage" id="atlas-stage" aria-label="Interactive 3D Seattle housing permits and density world model">
+    <main class="atlas-stage" id="atlas-stage" aria-label="Interactive 3D and 2D Seattle housing permits and density map">
       <div id="atlas-canvas-host"></div>
       <div id="atlas-labels" aria-hidden="true"></div>
+      <div id="atlas-2d-host" class="map2d-host" hidden></div>
 
       <!-- Left Dockable Panel: Map Lenses, Buildout Simulator, Guided Insights, Top Hubs -->
       <aside class="dock-panel dock-left" id="left-panel" aria-label="Map lenses and Seattle hubs">
@@ -203,16 +208,20 @@
         </div>
 
         <div class="panel-footer">
-          <div class="seg-pair" style="margin-bottom:0" role="group" aria-label="Camera projection">
+          <div class="seg-pair" style="margin-bottom:0" role="group" aria-label="Map view dimension">
+            <button type="button" class="seg-btn is-active" data-view="3d">3D Isometric</button>
+            <button type="button" class="seg-btn" data-view="2d">2D Sites Map</button>
+          </div>
+          <div class="seg-pair" id="cam-3d-row" style="margin-bottom:0" role="group" aria-label="Camera projection">
             <button type="button" class="seg-btn is-active" data-cam="iso">Isometric Ortho</button>
             <button type="button" class="seg-btn" data-cam="persp">3D Perspective</button>
           </div>
-          <label class="check-row" style="padding:5px 9px">
+          <label class="check-row" id="trains-3d-row" style="padding:5px 9px">
             <span>Animate Link Light Rail trains</span>
             <input type="checkbox" id="toggle-trains">
           </label>
           <div class="perf-row">
-            <span>On-demand WebGL</span>
+            <span id="engine-label">On-demand WebGL</span>
             <span id="perf-status">0% idle GPU</span>
           </div>
         </div>
